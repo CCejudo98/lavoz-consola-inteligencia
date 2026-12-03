@@ -308,11 +308,31 @@ with tab_hdf:
     unidades_intervenidas = df_hdf["unidad"].nunique() if not df_hdf.empty else 0
 prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False).sum() if not df_hdf.empty else 0
 prop_didactica = df_hdf["tipo"].str.contains("didáctica|híbrida|evaluación", case=False, na=False).sum() if not df_hdf.empty else 0
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Propuestas Recibidas", total_propuestas)
-m2.metric("Unidades / Apartados", unidades_intervenidas)
-m3.metric("Actualización Bibliográfica", prop_bibliografia)
-m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
+with tab_hdf:
+    with st.expander("📖 Guía de sistematización para la Comisión de Revisión (HDF)", expanded=False):
+        st.markdown("""
+        Esta pestaña concentra en tiempo real las propuestas recibidas en la **Cédula de Revisión Curricular (Programa 1618)**:
+        * **Priorización por Unidad Temática:** Permite ordenar la discusión de la comisión según qué unidades o apartados acumulan más observaciones docentes.
+        * **Matriz de Dictamen:** Filtra las propuestas por unidad o tipo de intervención (depuración, bibliografía o didáctica híbrida) y descárgalas en Excel/CSV para documentar las sesiones plenarias.
+        """)
+
+    try:
+        df_hdf = load_hdf_data(hdf_url)
+        st.success(f"Cédula curricular conectada · {len(df_hdf)} propuestas recibidas para Historia de las Doctrinas Filosóficas.")
+    except Exception as e:
+        st.warning(f"Aún no se detectan respuestas o encabezados en la pestaña curricular (gid={GID_HDF}). Envía una respuesta de prueba en el formulario de HDF y pulsa 'Actualizar registros ahora'.")
+        df_hdf = pd.DataFrame(columns=["timestamp", "docente", "unidad", "tipo", "propuesta"])
+
+    total_propuestas = len(df_hdf)
+    unidades_intervenidas = df_hdf["unidad"].nunique() if not df_hdf.empty else 0
+    prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False).sum() if not df_hdf.empty else 0
+    prop_didactica = df_hdf["tipo"].str.contains("didáctica|híbrida|evaluación", case=False, na=False).sum() if not df_hdf.empty else 0
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Propuestas Recibidas", total_propuestas)
+    m2.metric("Unidades / Apartados", unidades_intervenidas)
+    m3.metric("Actualización Bibliográfica", prop_bibliografia)
+    m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
 
     st.divider()
 
@@ -406,3 +426,4 @@ m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
         data=csv_hdf,
         file_name="matriz_revision_hdf_1618.csv",
         mime="text/csv"
+    )

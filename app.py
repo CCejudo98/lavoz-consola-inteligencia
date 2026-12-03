@@ -309,10 +309,10 @@ with tab_hdf:
 prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False).sum() if not df_hdf.empty else 0
 prop_didactica = df_hdf["tipo"].str.contains("didáctica|híbrida|evaluación", case=False, na=False).sum() if not df_hdf.empty else 0
 m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Propuestas Recibidas", total_propuestas)
-    m2.metric("Unidades / Apartados", unidades_intervenidas)
-    m3.metric("Actualización Bibliográfica", prop_bibliografia)
-    m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
+m1.metric("Propuestas Recibidas", total_propuestas)
+m2.metric("Unidades / Apartados", unidades_intervenidas)
+m3.metric("Actualización Bibliográfica", prop_bibliografia)
+m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
 
     st.divider()
 

@@ -306,4 +306,5 @@ with tab_hdf:
 
     total_propuestas = len(df_hdf)
     unidades_intervenidas = df_hdf["unidad"].nunique() if not df_hdf.empty else 0
-    prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False
+prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False).sum() if not df_hdf.empty else 0
+prop_didactica = df_hdf["tipo"].str.contains("didáctica|híbrida|evaluación", case=False, na=False).sum() if not df_hdf.empty else 0

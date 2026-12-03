@@ -136,7 +136,7 @@ total_docentes = len(df)
 planteles_activos = df["plantel"].nunique()
 intereses_series = df["intereses"].str.split(", ").explode()
 
-demanda_act = df["intereses"].str.contains("Filosofía de la Técnica|actualización", na=False).sum()
+demanda_act = df["intereses"].str.contains("técnica|actualización|ia", case=False, na=False).sum()
 ida_pct = (demanda_act / total_docentes * 100) if total_docentes > 0 else 0
 
 colaboradores_activos = df[

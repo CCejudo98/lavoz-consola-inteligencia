@@ -308,3 +308,101 @@ with tab_hdf:
     unidades_intervenidas = df_hdf["unidad"].nunique() if not df_hdf.empty else 0
 prop_bibliografia = df_hdf["tipo"].str.contains("bibliográfica", case=False, na=False).sum() if not df_hdf.empty else 0
 prop_didactica = df_hdf["tipo"].str.contains("didáctica|híbrida|evaluación", case=False, na=False).sum() if not df_hdf.empty else 0
+m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Propuestas Recibidas", total_propuestas)
+    m2.metric("Unidades / Apartados", unidades_intervenidas)
+    m3.metric("Actualización Bibliográfica", prop_bibliografia)
+    m4.metric("Didáctica Híbrida / Eval.", prop_didactica)
+
+    st.divider()
+
+    g_left, g_right = st.columns([1.2, 1])
+
+    with g_left:
+        st.subheader("1. Concentración de Propuestas por Unidad")
+        st.caption("Identifica qué unidades del Programa 1618 requieren atención prioritaria en la comisión.")
+        if not df_hdf.empty:
+            unidad_counts = df_hdf["unidad"].value_counts().reset_index()
+            unidad_counts.columns = ["Unidad o Apartado", "Propuestas"]
+            fig_unidad = px.bar(
+                unidad_counts.sort_values("Propuestas", ascending=True),
+                x="Propuestas", y="Unidad o Apartado", orientation="h", text="Propuestas",
+                color_discrete_sequence=[AZUL_UNAM]
+            )
+            fig_unidad.update_traces(textfont=dict(color="#FFFFFF", size=14))
+            fig_unidad.update_layout(
+                plot_bgcolor=FONDO_CLARO, paper_bgcolor=FONDO_CLARO,
+                font=dict(color=TEXTO_OSCURO, size=13),
+                xaxis=dict(fixedrange=True, showgrid=True, gridcolor="#CBD5E1", dtick=1, tickfont=dict(color=TEXTO_OSCURO)),
+                yaxis=dict(fixedrange=True, tickfont=dict(color=TEXTO_OSCURO)),
+                margin=dict(l=0, r=20, t=10, b=0), height=350
+            )
+            st.plotly_chart(fig_unidad, use_container_width=True, config={"displayModeBar": False})
+        else:
+            st.info("En cuanto ingrese la primera propuesta en el formulario de HDF aparecerá aquí la distribución por unidad.")
+
+    with g_right:
+        st.subheader("2. Tipo de Intervención Sugerida")
+        st.caption("Clasifica los aportes entre recorte de contenidos, bibliografía y estrategias didácticas.")
+        if not df_hdf.empty:
+            tipos_series = df_hdf["tipo"].str.split(", ").explode()
+            tipo_counts = tipos_series.value_counts().reset_index()
+            tipo_counts.columns = ["Tipo de Intervención", "Menciones"]
+            fig_tipo = px.bar(
+                tipo_counts.sort_values("Menciones", ascending=True),
+                x="Menciones", y="Tipo de Intervención", orientation="h", text="Menciones",
+                color_discrete_sequence=[ORO_UNAM]
+            )
+            fig_tipo.update_traces(textfont=dict(color=TEXTO_OSCURO, size=14))
+            fig_tipo.update_layout(
+                plot_bgcolor=FONDO_CLARO, paper_bgcolor=FONDO_CLARO,
+                font=dict(color=TEXTO_OSCURO, size=13),
+                xaxis=dict(fixedrange=True, showgrid=True, gridcolor="#CBD5E1", dtick=1, tickfont=dict(color=TEXTO_OSCURO)),
+                yaxis=dict(fixedrange=True, tickfont=dict(color=TEXTO_OSCURO)),
+                margin=dict(l=0, r=20, t=10, b=0), height=350
+            )
+            st.plotly_chart(fig_tipo, use_container_width=True, config={"displayModeBar": False})
+        else:
+            st.info("Aquí verás qué tipo de reformas propone mayoritariamente el profesorado.")
+
+    st.divider()
+
+    st.subheader("3. Matriz de Propuestas Curriculares (Para Dictamen)")
+    st.caption("Filtra por unidad temática o tipo de ajuste y descarga el concentrado para las sesiones de trabajo.")
+
+    hf1, hf2 = st.columns(2)
+    with hf1:
+        filtro_unidad = st.multiselect(
+            "Filtrar por unidad temática:",
+            options=sorted(df_hdf["unidad"].unique()) if not df_hdf.empty else [],
+            placeholder="Todas las unidades..."
+        )
+    with hf2:
+        filtro_tipo = st.multiselect(
+            "Filtrar por tipo de intervención:",
+            options=sorted(df_hdf["tipo"].str.split(", ").explode().unique()) if not df_hdf.empty else [],
+            placeholder="Todos los tipos..."
+        )
+
+    df_hdf_view = df_hdf.copy()
+    if filtro_unidad:
+        df_hdf_view = df_hdf_view[df_hdf_view["unidad"].isin(filtro_unidad)]
+    if filtro_tipo:
+        patron_tipo = "|".join([re.escape(t) for t in filtro_tipo])
+        df_hdf_view = df_hdf_view[df_hdf_view["tipo"].str.contains(patron_tipo, na=False)]
+
+    df_hdf_display = df_hdf_view[["unidad", "tipo", "propuesta", "docente"]].rename(columns={
+        "unidad": "Unidad / Apartado",
+        "tipo": "Tipo de Intervención",
+        "propuesta": "Propuesta Concreta",
+        "docente": "Docente y Plantel"
+    })
+
+    st.dataframe(df_hdf_display, use_container_width=True, height=300, hide_index=True)
+
+    csv_hdf = df_hdf_display.to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        label="📥 Descargar matriz curricular HDF (CSV)",
+        data=csv_hdf,
+        file_name="matriz_revision_hdf_1618.csv",
+        mime="text/csv"
